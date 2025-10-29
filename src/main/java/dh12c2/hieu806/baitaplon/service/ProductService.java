@@ -1,46 +1,80 @@
 package dh12c2.hieu806.baitaplon.service;
 
+import dh12c2.hieu806.baitaplon.entity.Category;
 import dh12c2.hieu806.baitaplon.entity.Product;
+import dh12c2.hieu806.baitaplon.repository.CategoryRepository;
 import dh12c2.hieu806.baitaplon.repository.ProductRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional
 public class ProductService {
-    private final ProductRepository repo;
 
-    public ProductService(ProductRepository repo) {
-        this.repo = repo;
+    private final ProductRepository productRepo;
+    private final CategoryRepository categoryRepo;
+
+    public ProductService(ProductRepository productRepo, CategoryRepository categoryRepo) {
+        this.productRepo = productRepo;
+        this.categoryRepo = categoryRepo;
     }
 
-    // Lấy tất cả sản phẩm
-    public List<Product> getAll() {
-        return repo.findAll();
+    // ================== HỖ TRỢ ==================
+    private Product findProductById(Long id) {
+        return productRepo.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("❌ Product not found with id: " + id));
     }
 
-    // Lấy chi tiết 1 sản phẩm
-    public Product getById(Long id) {
-        return repo.findById(id).orElse(null);
+    private Category findCategoryById(Long categoryId) {
+        return categoryRepo.findById(categoryId)
+                .orElseThrow(() -> new IllegalArgumentException("❌ Category not found with id: " + categoryId));
     }
 
-    // Thêm hoặc cập nhật sản phẩm (chung)
-    public Product save(Product p) {
-        return repo.save(p);
-    }
-
-    // Thêm mới (riêng)
-    public Product add(Product p) {
-        if (p.getId() != null) {
-            throw new RuntimeException("Không được truyền ID khi thêm mới sản phẩm");
+    private void validateProduct(Product p) {
+        if (p.getName() == null || p.getName().trim().isEmpty()) {
+            throw new IllegalArgumentException("❌ Product name cannot be empty");
         }
-        return repo.save(p);
+        if (p.getPrice() == null || p.getPrice() <= 0) {
+            throw new IllegalArgumentException("❌ Price must be greater than 0");
+        }
+        if (p.getStock() < 0) {
+            throw new IllegalArgumentException("❌ Stock cannot be negative");
+        }
+
+        // Chuẩn hóa dữ liệu chuỗi
+        p.setName(p.getName().trim());
+        if (p.getDescription() != null) p.setDescription(p.getDescription().trim());
+        if (p.getColor() != null) p.setColor(p.getColor().trim());
+        if (p.getSize() != null) p.setSize(p.getSize().trim());
     }
 
-    // Cập nhật (riêng)
-    public Product update(Long id, Product p) {
-        Product existing = repo.findById(id)
-                .orElseThrow(() -> new RuntimeException("Product not found with id " + id));
+    // ================== LẤY DANH SÁCH ==================
+    public List<Product> getAll() {
+        return productRepo.findAll();
+    }
+
+    public Product getById(Long id) {
+        return findProductById(id);
+    }
+
+    // ================== THÊM MỚI ==================
+    public Product add(Product p, Long categoryId) {
+        if (p.getId() != null) {
+            throw new IllegalArgumentException("❌ Không được truyền ID khi thêm mới sản phẩm");
+        }
+        validateProduct(p);
+        p.setCategory(findCategoryById(categoryId));
+        return productRepo.save(p);
+    }
+
+    // ================== CẬP NHẬT ==================
+    public Product update(Long id, Product p, Long categoryId) {
+        Product existing = findProductById(id);
+        validateProduct(p);
 
         existing.setName(p.getName());
         existing.setDescription(p.getDescription());
@@ -50,14 +84,54 @@ public class ProductService {
         existing.setSize(p.getSize());
         existing.setStock(p.getStock());
 
-        return repo.save(existing);
+        if (categoryId != null) {
+            existing.setCategory(findCategoryById(categoryId));
+        }
+
+        return productRepo.save(existing);
     }
 
-    // Xóa sản phẩm
+    // ================== XÓA ==================
     public void delete(Long id) {
-        if (!repo.existsById(id)) {
-            throw new RuntimeException("Product not found with id " + id);
+        Product existing = findProductById(id);
+        productRepo.delete(existing);
+    }
+
+    // ================== TÌM KIẾM ==================
+    public List<Product> getByCategory(Long categoryId) {
+        return productRepo.findByCategory(findCategoryById(categoryId));
+    }
+
+    public List<Product> searchByName(String keyword) {
+        if (keyword == null || keyword.trim().isEmpty()) {
+            throw new IllegalArgumentException("❌ Keyword cannot be empty");
         }
-        repo.deleteById(id);
+        return productRepo.findByNameContainingIgnoreCase(keyword.trim());
+    }
+
+    // ================== PHÂN TRANG ==================
+    public Page<Product> getAllPaged(Pageable pageable) {
+        return productRepo.findAll(pageable);
+    }
+
+    public Page<Product> getByCategoryPaged(Long categoryId, Pageable pageable) {
+        return productRepo.findByCategory(findCategoryById(categoryId), pageable);
+    }
+
+    // ================== LƯU SẢN PHẨM ==================
+    public Product save(Product product) {
+        validateProduct(product);
+        return productRepo.save(product);
+    }
+
+    // ================== CẬP NHẬT TỒN KHO (CHO ADMIN) ==================
+    public Product updateStock(Long id, int newStock) {
+        if (newStock < 0) {
+            throw new IllegalArgumentException("❌ Stock cannot be negative");
+        }
+
+        Product product = findProductById(id);
+        product.setStock(newStock);
+        return productRepo.save(product);
     }
 }

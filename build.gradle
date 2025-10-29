@@ -19,14 +19,32 @@ repositories {
 }
 
 dependencies {
-    implementation 'org.springframework.boot:spring-boot-starter-security'
-    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    // 🔹 Spring cơ bản
     implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+
+    // 🔹 MySQL
+    runtimeOnly 'com.mysql:mysql-connector-j'
+
+    // 🔹 JWT
     implementation 'io.jsonwebtoken:jjwt-api:0.11.5'
     implementation 'io.jsonwebtoken:jjwt-impl:0.11.5'
     implementation 'io.jsonwebtoken:jjwt-jackson:0.11.5'
-    runtimeOnly 'com.mysql:mysql-connector-j'
 
+    // ✅ Gọi API ChatGPT (OpenAI)
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.fasterxml.jackson.core:jackson-databind'
+
+    // ✅ Thư viện JSON (để dùng JSONObject / JSONArray)
+    implementation 'org.json:json:20231013'
+
+    // ✅ Nếu bạn dùng Lombok (tùy chọn)
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    // 🔹 Test
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
 }
 

@@ -1,8 +1,12 @@
 package dh12c2.hieu806.baitaplon.controller;
 
 import dh12c2.hieu806.baitaplon.dto.CategoryDTO;
+import dh12c2.hieu806.baitaplon.dto.ProductDTO;
 import dh12c2.hieu806.baitaplon.entity.Category;
 import dh12c2.hieu806.baitaplon.service.CategoryService;
+import dh12c2.hieu806.baitaplon.service.ProductService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -15,61 +19,110 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/categories")
 @CrossOrigin(origins = "*")
 public class CategoryController {
-    private final CategoryService service;
+    private final CategoryService categoryService;
+    private final ProductService productService;
 
-    public CategoryController(CategoryService service) {
-        this.service = service;
+    public CategoryController(CategoryService categoryService, ProductService productService) {
+        this.categoryService = categoryService;
+        this.productService = productService;
     }
 
-    // Lấy tất cả category
+    // ================== GET ALL ==================
     @GetMapping
-    public List<CategoryDTO> getAll() {
-        return service.getAll().stream()
+    public ResponseEntity<?> getAll() {
+        List<CategoryDTO> categories = categoryService.getAll().stream()
                 .map(CategoryDTO::fromEntity)
                 .collect(Collectors.toList());
+        return ResponseEntity.ok(categories);
     }
 
-    // Lấy chi tiết 1 category
+    // ================== GET ALL (PAGED) ==================
+    @GetMapping("/paged")
+    public ResponseEntity<?> getAllPaged(Pageable pageable) {
+        Page<Category> page = categoryService.getAllPaged(pageable);
+        return ResponseEntity.ok(Map.of(
+                "content", page.map(CategoryDTO::fromEntity).getContent(),
+                "page", page.getNumber(),
+                "size", page.getSize(),
+                "totalElements", page.getTotalElements(),
+                "totalPages", page.getTotalPages()
+        ));
+    }
+
+    // ================== GET BY ID ==================
     @GetMapping("/{id}")
     public ResponseEntity<?> getById(@PathVariable Long id) {
-        Category c = service.getById(id);
+        Category c = categoryService.getById(id);
         if (c == null) {
             return ResponseEntity.status(404).body(Map.of("error", "Category not found with id " + id));
         }
         return ResponseEntity.ok(CategoryDTO.fromEntity(c));
     }
 
-    // Thêm category (ADMIN)
+    // ================== GET PRODUCTS BY CATEGORY ==================
+    @GetMapping("/{id}/products")
+    public ResponseEntity<?> getProductsByCategory(@PathVariable Long id) {
+        Category c = categoryService.getById(id);
+        if (c == null) {
+            return ResponseEntity.status(404).body(Map.of("error", "Category not found with id " + id));
+        }
+
+        List<ProductDTO> products = c.getProducts().stream()
+                .map(ProductDTO::fromEntity)
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(products);
+    }
+
+    // ================== ADD (ADMIN) ==================
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> add(@RequestBody Category c) {
-        return ResponseEntity.ok(CategoryDTO.fromEntity(service.save(c)));
+        if (c.getName() == null || c.getName().trim().isEmpty()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Category name cannot be empty"));
+        }
+        return ResponseEntity.ok(CategoryDTO.fromEntity(categoryService.save(c)));
     }
 
-    // Sửa category (ADMIN)
+    // ================== UPDATE (ADMIN) ==================
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> update(@PathVariable Long id, @RequestBody Category c) {
-        Category existing = service.getById(id);
+        Category existing = categoryService.getById(id);
         if (existing == null) {
             return ResponseEntity.status(404).body(Map.of("error", "Category not found with id " + id));
         }
 
         existing.setName(c.getName());
         existing.setDescription(c.getDescription());
-        return ResponseEntity.ok(CategoryDTO.fromEntity(service.save(existing)));
+        return ResponseEntity.ok(CategoryDTO.fromEntity(categoryService.save(existing)));
     }
 
-    // Xóa category (ADMIN)
+    // ================== DELETE (ADMIN) ==================
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> delete(@PathVariable Long id) {
-        Category existing = service.getById(id);
+        Category existing = categoryService.getById(id);
         if (existing == null) {
             return ResponseEntity.status(404).body(Map.of("error", "Category not found with id " + id));
         }
 
-        service.delete(id);
-        return ResponseEntity.noContent().build();
+        categoryService.delete(id);
+        return ResponseEntity.ok(Map.of("message", "Category deleted successfully"));
+    }
+
+    // ================== SEARCH ==================
+    @GetMapping("/search")
+    public ResponseEntity<?> search(@RequestParam String keyword) {
+        List<Category> categories = categoryService.searchByName(keyword);
+        if (categories.isEmpty()) {
+            return ResponseEntity.status(404)
+                    .body(Map.of("error", "No categories found with keyword: " + keyword));
+        }
+        return ResponseEntity.ok(
+                categories.stream()
+                        .map(CategoryDTO::fromEntity)
+                        .collect(Collectors.toList())
+        );
     }
 }

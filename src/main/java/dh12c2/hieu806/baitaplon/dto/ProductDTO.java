@@ -9,18 +9,27 @@ public class ProductDTO {
     private Double price;
     private int stock;
     private String imageUrl;
-    private String categoryName; // ✅ thêm tên category
+    private String color;
+    private String size;
+    private String categoryName;
+    private Long categoryId;
 
-    // ===== Constructor =====
+    // ===== Constructors =====
+    public ProductDTO() {}
+
     public ProductDTO(Long id, String name, String description, Double price,
-                      int stock, String imageUrl, String categoryName) {
+                      int stock, String imageUrl, String color, String size,
+                      String categoryName, Long categoryId) {
         this.id = id;
         this.name = name;
         this.description = description;
         this.price = price;
         this.stock = stock;
         this.imageUrl = imageUrl;
+        this.color = color;
+        this.size = size;
         this.categoryName = categoryName;
+        this.categoryId = categoryId;
     }
 
     // ===== Getters & Setters =====
@@ -42,11 +51,22 @@ public class ProductDTO {
     public String getImageUrl() { return imageUrl; }
     public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
 
+    public String getColor() { return color; }
+    public void setColor(String color) { this.color = color; }
+
+    public String getSize() { return size; }
+    public void setSize(String size) { this.size = size; }
+
     public String getCategoryName() { return categoryName; }
     public void setCategoryName(String categoryName) { this.categoryName = categoryName; }
 
+    public Long getCategoryId() { return categoryId; }
+    public void setCategoryId(Long categoryId) { this.categoryId = categoryId; }
+
     // ===== Convert Entity -> DTO =====
     public static ProductDTO fromEntity(Product p) {
+        if (p == null) return null;
+
         return new ProductDTO(
                 p.getId(),
                 p.getName(),
@@ -54,7 +74,10 @@ public class ProductDTO {
                 p.getPrice(),
                 p.getStock(),
                 p.getImageUrl(),
-                (p.getCategory() != null ? p.getCategory().getName() : null) // ✅ tránh null
+                p.getColor(),
+                p.getSize(),
+                (p.getCategory() != null ? p.getCategory().getName() : null),
+                (p.getCategory() != null ? p.getCategory().getId() : null)
         );
     }
 }

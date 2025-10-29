@@ -3,32 +3,69 @@ package dh12c2.hieu806.baitaplon.dto;
 import dh12c2.hieu806.baitaplon.entity.OrderItem;
 
 public class OrderItemDTO {
+
     private Long productId;
     private String productName;
     private int quantity;
-    private Double price;
+    private double price;
 
-    // ===== Constructor =====
-    public OrderItemDTO(Long productId, String productName, int quantity, Double price) {
+    // ===== Constructors =====
+    public OrderItemDTO() {
+        // cần constructor rỗng cho Jackson
+    }
+
+    public OrderItemDTO(Long productId, String productName, int quantity, double price) {
         this.productId = productId;
         this.productName = productName;
         this.quantity = quantity;
         this.price = price;
     }
 
-    // ===== Getters =====
-    public Long getProductId() { return productId; }
-    public String getProductName() { return productName; }
-    public int getQuantity() { return quantity; }
-    public Double getPrice() { return price; }
+    // ===== Getters & Setters =====
+    public Long getProductId() {
+        return productId;
+    }
+
+    public void setProductId(Long productId) {
+        this.productId = productId;
+    }
+
+    public String getProductName() {
+        return productName;
+    }
+
+    public void setProductName(String productName) {
+        this.productName = productName;
+    }
+
+    public int getQuantity() {
+        return quantity;
+    }
+
+    public void setQuantity(int quantity) {
+        this.quantity = quantity;
+    }
+
+    public double getPrice() {
+        return price;
+    }
+
+    public void setPrice(double price) {
+        this.price = price;
+    }
 
     // ===== Convert Entity -> DTO =====
     public static OrderItemDTO fromEntity(OrderItem item) {
+        if (item == null) return null;
+        if (item.getProduct() == null) {
+            return new OrderItemDTO(null, "Sản phẩm đã bị xóa", item.getQuantity(), item.getPrice());
+        }
+
         return new OrderItemDTO(
                 item.getProduct().getId(),
                 item.getProduct().getName(),
-                item.getQuantity(),   // quantity trước
-                item.getPrice()       // price sau
+                item.getQuantity(),
+                item.getPrice()
         );
     }
 }

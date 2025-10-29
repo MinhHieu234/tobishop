@@ -23,13 +23,16 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest req) {
+        // Gọi service để xác thực và generate token
         String token = authService.login(req);
 
-        // Lấy user từ service để trả thêm thông tin
+        // Lấy thông tin user
         User user = authService.getUserByUsername(req.getUsername());
 
+        // Trả về token + thông tin user
         return ResponseEntity.ok(new AuthResponse(
                 token,
+                user.getId(),
                 user.getUsername(),
                 user.getRole().name()
         ));
